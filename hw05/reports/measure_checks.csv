@@ -1,0 +1,14 @@
+table,column,classification,evidence
+fact_fees,amount,Additive,"total $204,675,583.12; amount = round(aum_basis x bps_charged / 120,000, 2) on every row, so fees add up across clients, months and advisors"
+fact_fees,aum_basis,Semi-additive,"equals the snapshot aum for the same client-month on all 122,197 rows (a balance): 2024-12-01 total $12,513,914,051.41 vs $538,491,810,665.51 if summed over 60 months"
+fact_fees,bps_charged,Non-additive,"a rate: simple AVERAGE 75.99 bps vs AUM-weighted 45.61 bps; summing gives 9,285,797 'bps', which means nothing"
+fact_portfolio_snapshot,aum,Semi-additive,"2024-12-01 ending AUM $12,729,572,078.86 across 2,325 clients vs $566,681,084,542.48 if summed over all 60 months"
+fact_portfolio_snapshot,return_ytd,Non-additive,"year-to-date ratio (= benchmark_return_ytd + active_alpha_ytd on every row); 2024-12-01 all 2,325 rows: simple average 33.49% vs AUM-weighted 20.00%; excluding the 148 is_return_suspect rows: simple 18.81% vs AUM-weighted 19.78%"
+fact_portfolio_snapshot,benchmark_return_ytd,Non-additive,"the benchmark's year-to-date return, identical for every client on that benchmark in a month (180 benchmark-months): February YTD already contains January, so adding months double counts, and adding clients repeats the same index return"
+fact_portfolio_snapshot,active_alpha_ytd,Non-additive,difference of two YTD returns; 2024-12-01 all rows: AUM-weighted 1.67% vs simple 15.56%; excluding the 148 is_return_suspect rows: AUM-weighted 1.45% vs simple 0.88%
+fact_portfolio_snapshot,cash_pct,Non-additive,"a share of each account (range 0.0100-0.0800); weight by aum, never sum"
+fact_transactions,amount,Additive,"always positive (direction comes from txn_type); Deposits $1,818,808,258.58 - Withdrawals $1,491,369,231.96 = net flows $327,439,026.62; mixing types in one total ($16,145,257,160.26) means nothing"
+fact_transactions,shares,Additive (only within one security),"a quantity of a specific security: summing across securities adds unlike units. amount = shares x price on all 197,044 Buy/Sell/Dividend rows, so for one security sum(amount) / sum(shares) is the share-weighted price. Interpretation (not provable from the data): on the 53,826 Dividend rows amount equals the full market value, so shares there looks like the position held, not shares traded"
+fact_transactions,price,Non-additive,a per-share price (range $10.00-$500.00); a sum of prices is meaningless
+fact_portfolio_snapshot,is_return_suspect,Not a measure (0/1 flag),"3,875 rows = 1; use as a filter"
+fact_transactions,is_post_departure_txn,Not a measure (0/1 flag),"2,410 rows = 1; use as a filter"

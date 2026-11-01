@@ -52,3 +52,5 @@ Thumbs.db
 !hw04/data/clean/*.csv
 !hw04/data/audit/*.csv
 !hw04/reports/*.csv
+# HW5: commit the check reports (the course data in hw05/data stays ignored)
+!hw05/reports/*.csv

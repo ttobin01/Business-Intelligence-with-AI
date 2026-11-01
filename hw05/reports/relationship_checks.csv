@@ -1,0 +1,14 @@
+from_table,fk_column,to_table,to_column,kind,rows,blank_keys,null_key_rate,matched_rows,match_rate,orphan_rows,distinct_orphan_keys,parents_used,parents_available
+dim_client,advisor_id,dim_advisor,advisor_id,ID,2500,0,0.0,2500,1.0,0,0,25,25
+dim_security,benchmark_id,dim_benchmark,benchmark_id,ID,500,0,0.0,500,1.0,0,0,6,8
+fact_fees,client_id,dim_client,client_id,ID,122197,0,0.0,122197,1.0,0,0,2500,2500
+fact_fees,advisor_id,dim_advisor,advisor_id,ID,122197,0,0.0,122197,1.0,0,0,25,25
+fact_portfolio_snapshot,client_id,dim_client,client_id,ID,129547,0,0.0,129547,1.0,0,0,2500,2500
+fact_portfolio_snapshot,advisor_id,dim_advisor,advisor_id,ID,129547,0,0.0,129547,1.0,0,0,25,25
+fact_portfolio_snapshot,benchmark_id,dim_benchmark,benchmark_id,ID,129547,0,0.0,129547,1.0,0,0,3,8
+fact_transactions,client_id,dim_client,client_id,ID,298572,0,0.0,298572,1.0,0,0,2500,2500
+fact_transactions,advisor_id,dim_advisor,advisor_id,ID,298572,0,0.0,298572,1.0,0,0,25,25
+fact_transactions,security_id,dim_security,security_id,ID,298572,101528,0.340045,197044,1.0,0,0,500,500
+fact_fees,fee_date,dim_date,date,date,122197,0,0.0,122197,1.0,0,0,60,1827
+fact_portfolio_snapshot,snapshot_date,dim_date,date,date,129547,0,0.0,129547,1.0,0,0,60,1827
+fact_transactions,txn_date,dim_date,date,date,298572,0,0.0,298572,1.0,0,0,1826,1827

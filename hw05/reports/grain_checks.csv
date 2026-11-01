@@ -1,0 +1,4 @@
+fact_table,grain_columns,rows,distinct_grain_values,duplicates
+fact_fees,client_id + fee_date,122197,122197,0
+fact_portfolio_snapshot,client_id + snapshot_date,129547,129547,0
+fact_transactions,"all columns except txn_id (numbers parsed, text stripped)",298572,298572,0

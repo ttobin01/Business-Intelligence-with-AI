@@ -1,0 +1,21 @@
+question,item,value
+Q1 fees by region and year,Mid-Atlantic 2020 / 2024,"$8,995,720.39 / $13,965,348.57"
+Q1 fees by region and year,Midwest 2020 / 2024,"$830,534.52 / $1,402,790.83"
+Q1 fees by region and year,Northeast 2020 / 2024,"$12,003,439.16 / $17,544,840.91"
+Q1 fees by region and year,Southeast 2020 / 2024,"$8,440,203.80 / $12,010,716.43"
+Q1 fees by region and year,West 2020 / 2024,"$1,702,201.76 / $3,790,309.19"
+Q1 fees by region and year,all cells add up to total fees,"$204,675,583.12"
+Q2 AUM by tier at year end,2024: Sum of aum with year on the axis (adds 12 balances),"$135,459,843,783.73"
+Q2 AUM by tier at year end,2024: the true ending AUM (2024-12-01 snapshot),"$12,729,572,078.86"
+Q2 AUM by tier at year end,Retail ending AUM 2024-12-01,"$533,452,497.89"
+Q2 AUM by tier at year end,HNW ending AUM 2024-12-01,"$2,548,521,154.33"
+Q2 AUM by tier at year end,UHNW ending AUM 2024-12-01,"$9,647,598,426.64"
+Q2 AUM by tier at year end,snapshot rows on a dim_date is_month_end / is_year_end date,0 / 0
+Q3 net new money by year,2020,"Deposits $254,199,776.45 - Withdrawals $207,763,051.45 = $46,436,725.00"
+Q3 net new money by year,2021,"Deposits $311,308,288.91 - Withdrawals $260,899,392.97 = $50,408,895.94"
+Q3 net new money by year,2022,"Deposits $394,890,060.06 - Withdrawals $319,315,749.23 = $75,574,310.83"
+Q3 net new money by year,2023,"Deposits $447,864,084.49 - Withdrawals $370,358,044.90 = $77,506,039.59"
+Q3 net new money by year,2024,"Deposits $410,546,048.67 - Withdrawals $333,032,993.41 = $77,513,055.26"
+Q3 net new money by year,Sum of amount over Deposit + Withdrawal (what a plain visual shows),"$3,310,177,490.54"
+Q3 net new money by advisor and year,advisor-year cells (25 advisors x 5 years),125
+Q3 net new money by advisor and year,largest 2024 net flow: advisor 1 (Danielle Johnson),"$6,303,869.29"

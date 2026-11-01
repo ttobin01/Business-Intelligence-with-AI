@@ -1,0 +1,20 @@
+check,expected_value,how_to_see_it_in_power_bi
+Count of dim_advisor[advisor_id],25,Card visual: advisor_id with Count (or COUNTROWS)
+Count of dim_benchmark[benchmark_id],8,Card visual: benchmark_id with Count (or COUNTROWS)
+Count of dim_client[client_id],"2,500",Card visual: client_id with Count (or COUNTROWS)
+Count of dim_date[date_id],"1,827",Card visual: date_id with Count (or COUNTROWS)
+Count of dim_security[security_id],500,Card visual: security_id with Count (or COUNTROWS)
+Count of fact_fees[fee_id],"122,197",Card visual: fee_id with Count (or COUNTROWS)
+Count of fact_portfolio_snapshot[snapshot_id],"129,547",Card visual: snapshot_id with Count (or COUNTROWS)
+Count of fact_transactions[txn_id],"298,572",Card visual: txn_id with Count (or COUNTROWS)
+Rows with (Blank) dim_security[ticker],"101,528",Table visual: dim_security[ticker] + Count of txn_id; the (Blank) row = cash rows
+Amount on the (Blank) ticker row,"$3,573,887,227.67",Table visual: dim_security[ticker] + Sum of fact_transactions[amount]
+Total fact_transactions amount,"$16,145,257,160.26",Total row of the same table visual
+Total fees,"$204,675,583.12",Card: Sum of fact_fees[amount]
+ZIP codes with a leading zero,228,Only kept if zip_code is Text (e.g. 03897)
+fact_fees rows for advisor 1 (Danielle Johnson),"5,008",Slicer on dim_advisor: picking this advisor must filter all three facts to these counts
+fact_portfolio_snapshot rows for advisor 1 (Danielle Johnson),"5,304",Slicer on dim_advisor: picking this advisor must filter all three facts to these counts
+fact_transactions rows for advisor 1 (Danielle Johnson),"12,661",Slicer on dim_advisor: picking this advisor must filter all three facts to these counts
+fact_transactions[txn_date] range,2020-01-01 to 2024-12-30,inside dim_date (2020-01-01 to 2024-12-31): no (Blank) on a date slicer
+fact_fees[fee_date] range,2020-01-01 to 2024-12-01,inside dim_date (2020-01-01 to 2024-12-31): no (Blank) on a date slicer
+fact_portfolio_snapshot[snapshot_date] range,2020-01-01 to 2024-12-01,inside dim_date (2020-01-01 to 2024-12-31): no (Blank) on a date slicer

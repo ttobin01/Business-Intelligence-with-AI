@@ -1,0 +1,10 @@
+table,type,primary_key,rows,distinct_keys,blank_keys,duplicate_keys,all_whole_numbers,min,max
+dim_advisor,Dimension,advisor_id,25,25,0,0,True,1,25
+dim_benchmark,Dimension,benchmark_id,8,8,0,0,True,1,8
+dim_client,Dimension,client_id,2500,2500,0,0,True,1,2500
+dim_date,Dimension,date_id,1827,1827,0,0,True,1,1827
+dim_security,Dimension,security_id,500,500,0,0,True,1,500
+fact_fees,Fact,fee_id,122197,122197,0,0,True,1,122197
+fact_portfolio_snapshot,Fact,snapshot_id,129547,129547,0,0,True,1,129547
+fact_transactions,Fact,txn_id,298572,298572,0,0,True,1,298572
+dim_date,Dimension,date (business key),1827,1827,0,0,False,2020-01-01,2024-12-31
