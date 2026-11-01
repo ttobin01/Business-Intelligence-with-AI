@@ -39,7 +39,7 @@ That gives 13 foreign keys:
 
 **Uniqueness and integrity, proven in code:**
 
-- Every primary key is complete, unique and written as a canonical positive whole number (no spaces, signs, leading zeros or decimals, so `045` and `45` could never pass as two keys). For example, there are 298,572 `txn_id` values for 298,572 rows. Every table's shape matches the handout.
+- Every primary key is complete, unique and written as a plain positive whole number (no spaces, signs, leading zeros or decimals, so `045` and `45` could never pass as two keys). For example, there are 298,572 `txn_id` values for 298,572 rows. Every table's shape matches the handout.
 - Every non-blank foreign key is written the same way, and a blank key is truly empty. Text such as `NULL`, `NA` or a space would fail, even though the HW4 function treats those as null.
 - Every date (in `dim_date` and in the three facts) is a valid calendar date written `yyyy-mm-dd`; an impossible date such as 2021-02-30 would fail.
 - All 13 foreign keys match their parent at 100%, with 0 orphan rows.
@@ -75,7 +75,7 @@ That gives 13 foreign keys:
 |---|---|---:|---|
 | fact_fees | `client_id` + `fee_date` | 0 of 122,197 rows | `fee_type` is never blank, and because `client_id` + `fee_date` is unique, each client-month has exactly one fee row whatever its type (Management 71,122, Advisory 32,370, Custodial 10,259, Performance 8,446). The grain is the client-month, not "per fee type." |
 | fact_portfolio_snapshot | `client_id` + `snapshot_date` | 0 of 129,547 rows | — |
-| fact_transactions | one event: all columns except `txn_id` | 0 of 298,572 rows | `txn_id` is only the primary key, so the grain test is that no two rows describe the same event. Values are normalised first (numbers parsed, text trimmed), so `100` vs `100.00` could not hide a double load. Client + date is **not** the grain: 25,119 rows sit on a client-day that has more than one transaction. |
+| fact_transactions | one event: all columns except `txn_id` | 0 of 298,572 rows | `txn_id` is only the primary key, so the grain test is that no two rows describe the same event. Values are normalized first (numbers parsed, text trimmed), so `100` vs `100.00` could not hide a double load. Client + date is **not** the grain: 25,119 rows sit on a client-day that has more than one transaction. |
 
 Both monthly facts cover the same 60 months, always dated the 1st.
 
@@ -88,7 +88,7 @@ To classify each measure, I asked what its total would represent if the values w
 | fact_fees | `amount` | **Additive** | ✓ | ✓ | Fees can be summed over any dimension. The total is $204,675,583.12, and every row equals `round(aum_basis × bps_charged / 120,000, 2)`. |
 | fact_fees | `aum_basis` | **Semi-additive** | ✓ | ✗ | It is a balance: it equals the snapshot `aum` for the same client-month on all 122,197 rows. Sum it across clients within one month, never across months. Dec-2024 is $12.51B, but summing all 60 months gives $538.5B. |
 | fact_fees | `bps_charged` | **Non-additive** | ✗ | ✗ | It is a rate. Summing is meaningless and the simple average misleads (75.99 bps). Recompute it as Σ fees × 12 × 10,000 ÷ Σ `aum_basis`, which gives 45.61 bps. |
-| fact_portfolio_snapshot | `aum` | **Semi-additive** | ✓ | ✗ | It is a month-start balance. Sum across clients, and take the latest month across time. Ending AUM on 2024-12-01 is $12,729,572,078.86 across 2,325 clients; summing all 60 months would give $566.7B. |
+| fact_portfolio_snapshot | `aum` | **Semi-additive** | ✓ | ✗ | It is a monthly balance (dated the 1st). Sum it across clients, and take the latest month across time. Ending AUM on 2024-12-01 is $12,729,572,078.86 across 2,325 clients; summing all 60 months would give $566.7B. |
 | fact_portfolio_snapshot | `return_ytd` | **Non-additive** | ✗ | ✗ | A year-to-date ratio, equal to `benchmark_return_ytd + active_alpha_ytd` on every row. Weight it by AUM at a single month. Dec-2024, all 2,325 rows: 20.00% weighted vs 33.49% simple average; excluding the 148 `is_return_suspect` rows: 19.78% vs 18.81%. |
 | fact_portfolio_snapshot | `benchmark_return_ytd` | **Non-additive** | ✗ | ✗ | The benchmark's YTD return, identical for every client on that benchmark in a month. February YTD already contains January. Read it at one month for one benchmark; never sum or average it across clients. |
 | fact_portfolio_snapshot | `active_alpha_ytd` | **Non-additive** | ✗ | ✗ | The difference of two YTD returns. Weight it by AUM at one month. Dec-2024 excluding the 148 `is_return_suspect` rows (as on the Week 9 slide): 1.45% weighted vs 0.88% simple; with them: 1.67% vs 15.56%. |
@@ -171,14 +171,14 @@ The model is therefore a star with one snowflake branch (security → benchmark)
 ## Part F — Reflection
 
 **Q1 (fact_fees): "How much fee revenue did each advisor region earn in each year?"**
-**Answerable in one visual with no DAX.** Use a matrix with `dim_advisor[region]` on the rows, `dim_date[year]` on the columns, and the sum of `fact_fees[amount]`. Fees are additive, both dimensions are related to `fact_fees`, and the cells add up exactly to the $204,675,583.12 total. For example, the Northeast grew from $12.00M in 2020 to $17.54M in 2024. One caveat: the region is the region of the advisor credited on each fee row, which is the attribution the business wants.
+**Answerable in one visual with no DAX.** Use a matrix with `dim_advisor[region]` on the rows, `dim_date[year]` on the columns, and the sum of `fact_fees[amount]`. Fees are additive, both dimensions are related to `fact_fees`, and the cells add up exactly to the $204,675,583.12 total. For example, the Northeast grew from $12.00M in 2020 to $17.54M in 2024. One caveat: the region comes from the advisor credited on each fee row.
 
 **Q2 (fact_portfolio_snapshot): "What was each client tier's AUM at the end of each year?"**
 **Not answerable in one visual without a workaround.**
 
 - `aum` is semi-additive. Putting `dim_date[year]` on an axis with Sum of `aum` adds twelve monthly balances: the 2024 cell shows $135.46B, while the true ending AUM is $12.73B (Retail $0.53B, HNW $2.55B, UHNW $9.65B).
 - The calendar cannot help: every snapshot is dated the 1st of the month, so 0 snapshot rows fall on a `dim_date` date flagged `is_month_end` or `is_year_end`.
-- A visual-level filter of month = 12 would show the December 1 position, not the year-end one, and would only work while years are on the axis. The correct answer needs a semi-additive DAX measure (latest snapshot in the period).
+- A visual-level filter of month = 12 is only a workaround: it shows the December snapshot while years are on the axis, but it breaks for quarters or any other period. The general answer needs a semi-additive DAX measure (latest snapshot in the period).
 
 **Schema fix:** record each snapshot as of the month's last day, or add a period-end flag to the snapshot fact. Then `is_month_end` and `is_year_end` in `dim_date` select the right balance without DAX.
 
