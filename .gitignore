@@ -54,3 +54,5 @@ Thumbs.db
 !hw04/reports/*.csv
 # HW5: commit the check reports (the course data in hw05/data stays ignored)
 !hw05/reports/*.csv
+# HW6: commit the reconciliation CSVs (the course data in hw06/data stays ignored)
+!hw06/reports/*.csv

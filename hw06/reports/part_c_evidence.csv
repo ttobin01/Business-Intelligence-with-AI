@@ -1,0 +1,46 @@
+question,item,value
+a,Ending AUM (no filters),12729572078.86
+a,SUMX of Ending AUM over clients,13149297713.80
+a,difference,419725634.94
+a,clients whose last snapshot is before the latest date,175
+a,their last snapshot dates,2022-12-01 to 2023-11-01
+a,sum of those clients' last balances,419725634.94
+b,2024 Total Fees,48714005.93
+b,2024 Fee Yield (bps),43.1543441090
+b,2024 Effective Fee Rate (bps),45.5323199074
+b,2024 sum of snapshot aum,135459843783.73
+b,2024 sum of fee aum_basis,128385303527.10
+b,2024 snapshot client-months,27900
+b,2024 snapshot client-months with no fee row,1684
+b,clients with at least one unbilled 2024 month,1082
+b,aum in unbilled 2024 months,7074540256.63
+b,share of 2024 aum that is unbilled,0.0522261067
+b,2024 Fee Yield on billed months only (bps),45.5323199074
+b,"snapshot client-months with no fee row, all years",7350
+b,fee rows with no snapshot,0
+c,last snapshot date,2024-12-01
+c,rows on that date / suspect / not suspect,2325 / 148 / 2177
+c,suspect alpha min,-1.2089780000
+c,suspect alpha max,71.3377720000
+c,"AUM-weighted alpha, suspects excluded (the measure)",0.0144799468
+c,"simple mean, suspects excluded",0.0087880009
+c,"AUM-weighted alpha, suspects included",0.0166784324
+c,"simple mean, suspects included",0.1556244103
+c,AUM-weighted alpha over all 2024 months (wrong: mixes partial years),0.0032254563
+c,"median |return_ytd| on 1 January snapshots (one month, not a full year)",0.0229180000
+d,Retail Organic Growth Rate 2024,0.0986701138
+d,Retail AUM YoY % 2024,0.1912855774
+d,Retail Net Flows 2024,44184047.61
+d,Retail Fee Yield (bps) 2024,82.8105364654
+d,Retail Ending Clients Dec-2023 / Dec-2024,1394 / 1394
+d,HNW Organic Growth Rate 2024,0.0118429956
+d,HNW AUM YoY % 2024,0.1964022199
+d,HNW Net Flows 2024,25227406.26
+d,HNW Fee Yield (bps) 2024,61.3857195794
+d,HNW Ending Clients Dec-2023 / Dec-2024,687 / 687
+d,UHNW Organic Growth Rate 2024,0.0010042865
+d,UHNW AUM YoY % 2024,0.1959306050
+d,UHNW Net Flows 2024,8101601.39
+d,UHNW Fee Yield (bps) 2024,36.1422128493
+d,UHNW Ending Clients Dec-2023 / Dec-2024,244 / 244
+d,deposits/withdrawals flagged is_post_departure_txn (included in Net Flows),516
