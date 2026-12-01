@@ -89,9 +89,9 @@ For each visual: the data types, the number of measures, the analysis type, and 
 - **Titles:** insight titles, not field lists.
 - **Accent:** one accent color, blue for Net Flows (the part the MD asks about); Market Change in grey.
 - **Axes and sorting:** bars start at zero, and bars are sorted by value.
-- **Labels:** data labels in $M or $B with one decimal.
+- **Labels:** data labels on the bars, in $bn; the Page 1 cards use one decimal, with Net Flows and Market Change both in $M.
 - **Declutter:** no gridlines, borders or one-series legends.
-- **Alt text:** dynamic alt text (fx) on every visual.
+- **Alt text:** dynamic alt text (fx) on every chart and card, using the same units and rounding as the visual. Slicers, text boxes and the back button have short static alt text.
 
 **Built vs. planned:** the KPIs are separate cards rather than one Card (new) with callouts.
 

@@ -134,7 +134,7 @@ I read this from the report definition inside `hw07.pbix`: the page and visual J
 
 | Visual | Filter or interaction | Effect | Silent? |
 |---|---|---|---|
-| Page (drill-through) | Drill-through field `dim_client[client_tier]`. Keep all filters is on, which is the default; the page binding doesn't override it. | Shows only the tier you drilled from. The year and region selections carry over from Page 1. | No. The subtitle (`[Page 2 Subtitle]`) names the tier, the year and the regions. |
+| Page (drill-through) | Drill-through field `dim_client[client_tier]`. Keep all filters is on. The page binding has no `acceptsFilterContext` override, and the report schema's default, `Default`, means the filter context flows to the drill-through page. | Shows only the tier you drilled from. The year and region selections carry over from Page 1. | No. The subtitle (`[Page 2 Subtitle]`) names the tier, the year and the regions. |
 | Year and region slicers | The same synced slicers as Page 1, including the 2020 exclusion | Same as Page 1 | No, visible on the page |
 | Top 10 table | Visual-level **Top N** filter: `client_id`, top 10 by `[Ending AUM]`. The other fields have no condition. | Shows the 10 largest clients in the tier, year and regions | No. The title says "Top 10 clients by ending AUM", and the Total row is only the total of these 10. |
 | Cards, AUM trend, subtitle, back button | No visual-level filters; no edited interactions | — | — |
