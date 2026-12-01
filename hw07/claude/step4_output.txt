@@ -1,0 +1,135 @@
+STEP 4 OUTPUT - Split Title (HW7, Part B)
+
+==================================================================
+PART 1: Claude Desktop's full answer (pasted as received)
+==================================================================
+
+I'll write the measure and test query, and run a quick check of the branch logic.
+
+Every branch produced the intended title. Next I'll write the file.
+
+I've written the measure and a test query, both in **split_title.dax**. I checked the branch logic with a Python copy of the measure on 14 made-up cases, including your 96% example, and each one gave the right title. I couldn't run the DAX itself against your model, so the test query is how you confirm it on your data.
+
+### The measure
+
+```dax
+Split Title =
+VAR SelYear      = SELECTEDVALUE ( dim_date[year] )
+VAR CurAUM       = [Ending AUM]
+VAR PriorAUM     = [Ending AUM LY]
+VAR AUMChange    = [AUM Change]
+VAR NetFlows     = COALESCE ( [Net Flows], 0 )
+VAR MarketChange = [Market Change]
+VAR IsGrowth     = AUMChange > 0
+VAR ChangeText   =
+    IF ( IsGrowth, SelYear & " AUM growth", "the " & SelYear & " AUM decline" )
+VAR MarketLeads  = ABS ( MarketChange ) >= ABS ( NetFlows )
+VAR LeadName     =
+    IF ( MarketLeads, "Markets", IF ( NetFlows > 0, "Net inflows", "Net outflows" ) )
+VAR LeadShare    =
+    IF ( MarketLeads, DIVIDE ( MarketChange, AUMChange ), DIVIDE ( NetFlows, AUMChange ) )
+VAR OffsetName   =
+    IF (
+        MarketLeads,
+        IF ( NetFlows > 0, "net inflows", "net outflows" ),
+        IF ( MarketChange > 0, "market gains", "market losses" )
+    )
+VAR Offsetting   = NetFlows * MarketChange < 0
+RETURN
+    SWITCH (
+        TRUE (),
+        ISBLANK ( SelYear ),
+            "Select a single year to split AUM change into net flows and market change",
+        ISBLANK ( CurAUM ),
+            "No AUM snapshots for " & SelYear,
+        ISBLANK ( PriorAUM ),
+            "No " & ( SelYear - 1 ) & " AUM on record, so the " & SelYear & " change can't be split",
+        AUMChange = 0,
+            SelYear & " AUM finished level with " & ( SelYear - 1 ),
+        Offsetting,
+            LeadName & " drove all of " & ChangeText & " despite " & OffsetName,
+        LeadName & " drove " & FORMAT ( LeadShare, "0%" ) & " of " & ChangeText
+    )
+```
+
+It uses your `[AUM Change]` and `[Market Change]` measures, so the title always matches what the bar shows. Because AUM change = net flows + market change, only the order of the guards below matters.
+
+### The branches, in order
+
+1. **More than one year, or none.** `SELECTEDVALUE` returns blank, so the title asks for a single year. This has to come first: with no year filter, `[Net Flows]` adds up every year, but `[AUM Change]` only covers the last 12 months. Any split would be meaningless.
+2. **No AUM for the selected year.** For example, a year that exists in `dim_date` but has no snapshots. Without this check, a blank balance would read as a fall to zero.
+3. **Blank prior year.** If `[Ending AUM LY]` is blank (likely 2021 if that's your first year of data), `[AUM Change]` would equal the whole balance. The split would credit that entire balance to "growth," so the title says there's nothing to compare against instead.
+4. **Flat year.** If the change is zero, both shares are undefined (`DIVIDE` returns blank), so the title says AUM finished level.
+5. **One part is bigger than the whole change.** If net flows and market change have opposite signs, one is above 100% of the change and the other is negative. A title like "115% of growth" is confusing, so this branch names the driver and the part working against it, e.g. "Net inflows drove all of 2023 AUM growth despite market losses." The same wording covers declines: "Markets drove all of the 2022 AUM decline despite net inflows."
+6. **Normal case (also covers AUM falling).** Both parts push the same way, so both shares are between 0% and 100%. The title names the bigger part and its share, e.g. "Markets drove 96% of 2024 AUM growth" or "Net outflows drove 80% of the 2022 AUM decline." In a decline, both the part and the change are negative, so the share still comes out positive.
+
+`COALESCE` treats a year with no transactions as zero net flows, so the title reads "Markets drove 100%" instead of hitting blank-handling quirks.
+
+### Test query
+
+Add the measure to `_Measures` first, then run this in DAX query view. The file version has a `DEFINE` block, so it runs even before you add the measure.
+
+```dax
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_date[year],
+    TREATAS ( { 2021, 2022, 2023, 2024 }, dim_date[year] ),
+    "Ending AUM", [Ending AUM],
+    "Ending AUM LY", [Ending AUM LY],
+    "Net Flows", [Net Flows],
+    "Market Change", [Market Change],
+    "AUM Change", [AUM Change],
+    "Flow Share", DIVIDE ( [Net Flows], [AUM Change] ),
+    "Market Share", DIVIDE ( [Market Change], [AUM Change] ),
+    "Split Title", [Split Title]
+)
+ORDER BY dim_date[year]
+
+EVALUATE
+ROW (
+    "Case", "No year filter",
+    "Ending AUM", [Ending AUM],
+    "Ending AUM LY", [Ending AUM LY],
+    "Net Flows", [Net Flows],
+    "Market Change", [Market Change],
+    "AUM Change", [AUM Change],
+    "Flow Share", DIVIDE ( [Net Flows], [AUM Change] ),
+    "Market Share", DIVIDE ( [Market Change], [AUM Change] ),
+    "Split Title", [Split Title]
+)
+```
+
+Each year row runs the measure as if the slicer had picked that year. Use the share columns to check which branch should have fired:
+- **Both shares between 0 and 1:** the percentage title.
+- **One share above 1 and the other negative:** the "all of … despite" title.
+- **Blank Ending AUM LY:** the prior-year message.
+
+The no-filter row should show the "select a single year" title. The file also has a third test with 2023 and 2024 selected together.
+
+### Two things to check in the model
+
+- **The bar has the same multi-year problem.** With the slicer cleared, the Net Flows and Market Change bars, and your `Alt Firm Split` text, show the same meaningless split. You could wrap those measures in `IF ( HASONEVALUE ( dim_date[year] ), … )`.
+- **Snapshot timing.** If a 1st-of-month snapshot is the opening balance, the year's AUM change runs Dec 1 to Dec 1, but `[Net Flows]` runs Jan 1 to Dec 31. December's flows would then land in market change and shift the percentage. If `snapshot_date` is just a label for the month-end balance, this doesn't apply.
+
+==================================================================
+PART 2: Test query results from Power BI
+==================================================================
+
+Split Title - Power BI test results (hw07.pbix, run 2026-11-29 8:31 PM)
+Measure added to _Measures exactly as Claude Desktop wrote it (no changes).
+
+=== Result 1: Claude Desktop's SUMMARIZECOLUMNS test (2021-2024) ===
+dim_date[year]	[Ending AUM]	[Ending AUM LY]	[Net Flows]	[Market Change]	[AUM Change]	[Flow Share]	[Market Share]	[Split Title]
+2021	10010301949.110006	8130190789.37	50408895.94000003	1829702263.8000064	1880111159.7400064	0.02681165721444411	0.9731883427855559	Markets drove 97% of 2021 AUM growth
+2022	9308159286.53	10010301949.110006	75574310.82999998	-777716973.4100056	-702142662.5800056	-0.10763383975601777	1.1076338397560177	Markets drove all of the 2022 AUM decline despite net inflows
+2023	10644971737.000006	9308159286.53	77506039.59000003	1259306410.880005	1336812450.470005	0.057978244863555815	0.9420217551364441	Markets drove 94% of 2023 AUM growth
+2024	12729572078.859997	10644971737.000006	77513055.25999999	2007087286.599991	2084600341.859991	0.03718365276235095	0.9628163472376491	Markets drove 96% of 2024 AUM growth
+
+=== Result 2: Claude Desktop's no-year-filter test ===
+[Case]	[Ending AUM]	[Ending AUM LY]	[Net Flows]	[Market Change]	[AUM Change]	[Flow Share]	[Market Share]	[Split Title]
+No year filter	12729572078.859997	10644971737.000006	327439026.6199999	1757161315.2399912	2084600341.859991	0.1570752052778814	0.8429247947221186	Select a single year to split AUM change into net flows and market change
+
+=== Result 3: extra checks added in Power BI ===
+[Case]	[Split Title]
+2020 only	No 2019 AUM on record, so the 2020 change can't be split
+2023 and 2024	Select a single year to split AUM change into net flows and market change

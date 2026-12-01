@@ -56,3 +56,6 @@ Thumbs.db
 !hw05/reports/*.csv
 # HW6: commit the reconciliation CSVs (the course data in hw06/data stays ignored)
 !hw06/reports/*.csv
+# HW7: commit the extract and the reconciliation CSVs
+!hw07/data/*.csv
+!hw07/reports/*.csv
