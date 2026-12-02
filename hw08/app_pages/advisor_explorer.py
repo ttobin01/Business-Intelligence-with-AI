@@ -51,9 +51,12 @@ st.dataframe(
 # --- Drill into one advisor ----------------------------------------------------------------------
 st.divider()
 options = board.sort_values("advisor")["advisor"].tolist()
-if st.session_state.get("advisor") not in options:     # keep the choice across pages unless it was filtered out
-    st.session_state["advisor"] = board.iloc[0]["advisor"]
-name = st.selectbox("Drill into one advisor", options, key="advisor")
+# Streamlit forgets a widget's key when its page is not shown, so the choice is kept in a separate,
+# non-widget key ("advisor_choice") and used as the default when the page is opened again.
+saved = st.session_state.get("advisor_choice")
+default = saved if saved in options else board.iloc[0]["advisor"]
+name = st.selectbox("Drill into one advisor", options, index=options.index(default))
+st.session_state["advisor_choice"] = name
 
 a_seg = seg[seg["advisor"] == name]
 a_cur = a_seg[a_seg["year"] == year]
@@ -72,7 +75,8 @@ k4.metric("Fee rate", ui.bps(row["fee_rate_bps"]),
           None if row["gap_bps"] != row["gap_bps"] else f"{row['gap_bps']:+.1f} bps vs firm",
           delta_color="off", border=True)
 alpha = m.weighted_alpha(a_cur)
-k5.metric("AUM-weighted alpha", ui.pct(alpha, 2), m.alpha_signal(alpha), delta_color="off", border=True)
+k5.metric(f"AUM-weighted alpha: {m.alpha_signal(alpha)}", ui.pct(alpha, 2), border=True,
+          help="Suspect returns excluded. Outperforming ≥ +2%, Lagging ≤ −2%, otherwise In line.")
 
 left, right = st.columns(2)
 trend = m.aum_trend(a_seg)
@@ -92,13 +96,16 @@ top = cl[cl["month"] == last].nlargest(10, "aum")
 share = top["aum"].sum() / end if end else float("nan")
 right.markdown(f"**Top 10 clients hold {ui.pct(share, 0)} of {name.split()[0]}'s AUM**")
 right.dataframe(
-    top.assign(aum_m=top["aum"] / 1e6, alpha_pct=top["active_alpha_ytd"] * 100)[["client", "client_tier", "aum_m", "alpha_pct"]],
+    top.assign(aum_m=top["aum"] / 1e6, alpha_pct=top["active_alpha_ytd"] * 100)[
+        ["client", "client_tier", "aum_m", "alpha_pct", "is_return_suspect"]],
     hide_index=True, width="stretch",
     column_config={
         "client": "Client", "client_tier": "Tier",
         "aum_m": st.column_config.ProgressColumn("Ending AUM", format="$%.2fM", min_value=0,
                                                  max_value=float(top["aum"].max() / 1e6) if len(top) else 1.0),
         "alpha_pct": st.column_config.NumberColumn("Alpha YTD", format="%.2f%%"),
+        "is_return_suspect": st.column_config.CheckboxColumn(
+            "Suspect", help="is_return_suspect = 1: this alpha is not reliable and is left out of the weighted alpha."),
     },
 )
 right.caption(f"Balances on {last:%d %b %Y}, the last snapshot of {year}.")

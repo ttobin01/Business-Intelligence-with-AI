@@ -5,10 +5,12 @@ from pathlib import Path
 import streamlit as st
 
 from wildcat import metrics as m
+from wildcat import ui
 
 SUMMARY_FILE = Path(__file__).resolve().parent.parent / "claude" / "audited_summary.md"
 
 st.title("About this app")
+ui.filter_caption("the summary and limitations below describe 2024, all tiers and regions, whatever the filters")
 st.markdown(
     "**Wildcat Capital Insights** rebuilds the Assignment 7 Power BI report *Where did 2024 growth come from?* "
     "as a multi-page Streamlit app and extends it with advisor and client drill-downs. Every number comes from "
@@ -47,6 +49,9 @@ st.markdown("""
   window as the balances, 2024 net flows would be $76.5M instead of $77.5M (0.05% of the AUM change).
 - **Suspect returns.** 3,875 of 129,547 client-months are flagged `is_return_suspect = 1`. They count in AUM but are
   excluded from the AUM-weighted alpha; the Client Explorer can hide them.
+- **Post-departure transactions.** 516 deposits and withdrawals in 2023 are dated after the client left
+  (`is_post_departure_txn = 1`). They are kept, as in the Power BI Net Flows measure, and add about 1.6M dollars
+  (2%) to 2023 net flows; 2024 has none.
 - **Region** is the region of the advisor on each record, the same relationship as the Power BI model.
 """)
 
@@ -54,6 +59,7 @@ st.header("Summary for the managing director")
 st.caption("AI-assisted (drafted with Claude Desktop from verified numbers only), then edited and audited by me. "
            "Static text: the app makes no live AI calls.")
 if SUMMARY_FILE.exists():
-    st.markdown(SUMMARY_FILE.read_text(encoding="utf-8"))
+    # escape $ so Streamlit's Markdown doesn't read "$12.73B ... $10.64B" as a LaTeX formula
+    st.markdown(SUMMARY_FILE.read_text(encoding="utf-8").replace("$", "\\$"))
 else:
     st.warning("The audited summary has not been added yet (claude/audited_summary.md).")

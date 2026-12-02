@@ -19,16 +19,22 @@ st.set_page_config(page_title="Wildcat Capital Insights", page_icon="📈", layo
 # Data: read the CSVs and aggregate once; every rerun and every page reuses the cached result
 # ---------------------------------------------------------------------------
 
-@st.cache_data(show_spinner="Loading Wildcat Capital data…")
+@st.cache_data(show_spinner="Reading the Wildcat Capital CSVs…")
+def get_tables():
+    """The six raw tables, read once per app process."""
+    return data.load_tables()
+
+
+@st.cache_data(show_spinner="Building the monthly table…")
 def get_monthly():
     """Monthly table (month x tier x advisor, 4,500 rows) from the six CSVs."""
-    return data.build_monthly(data.load_tables())
+    return data.build_monthly(get_tables())
 
 
-@st.cache_data(show_spinner="Loading client snapshots…")
+@st.cache_data(show_spinner="Building client snapshots…")
 def get_client_snapshots():
     """Client-month table for the Client Explorer (one row per client per month)."""
-    return data.client_snapshots(data.load_tables())
+    return data.client_snapshots(get_tables())
 
 
 monthly = get_monthly()

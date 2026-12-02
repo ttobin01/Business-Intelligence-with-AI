@@ -70,11 +70,12 @@ def money(x):
         return "n/a"
     sign = "-" if x < 0 else ""
     x = abs(x)
-    if x >= 1e9:
+    # choose the unit AFTER rounding, so 999,999 shows as $1.0M (not $1000K)
+    if round(x / 1e9, 2) >= 1:
         return f"{sign}${x / 1e9:.2f}B"
-    if x >= 1e6:
+    if round(x / 1e6, 1) >= 1:
         return f"{sign}${x / 1e6:.1f}M"
-    if x >= 1e3:
+    if round(x / 1e3) >= 1:
         return f"{sign}${x / 1e3:.0f}K"
     return f"{sign}${x:.0f}"
 
@@ -225,3 +226,10 @@ def split_title(g, year):
         return f"{lead} drove all of {change_text} despite {offset}"
     share = (market if market_leads else flows) / change
     return f"{lead} drove {share:.0%} of {change_text}"
+
+
+def share_beating_benchmark(snapshots):
+    """Share of clients (rows of a client-snapshot table, one per client) whose active alpha YTD is above 0; NaN if none."""
+    if len(snapshots) == 0:
+        return NAN
+    return float((snapshots["active_alpha_ytd"] > 0).mean())

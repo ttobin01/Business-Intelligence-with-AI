@@ -87,9 +87,9 @@ In the tables below, **Add** means new beyond Power BI and **Change** means diff
 | Year (single) | Sidebar, every page | `st.session_state["year"]` (`key="year"`) | latest year (2024) |
 | Client tier (multi) | Sidebar, every page | `key="tiers"` | all three |
 | Region (multi) | Sidebar, every page | `key="regions"` | all five |
-| Advisor to drill into | Advisor Explorer only | `key="advisor"` (kept when switching pages, reset if filtered out) | largest advisor by AUM |
+| Advisor to drill into | Advisor Explorer only | `st.session_state["advisor_choice"]`, a non-widget key, because Streamlit drops a page widget's key when the page isn't shown. It is kept when switching pages and reset if filtered out (fixed after the Claude Code review). | largest advisor by AUM |
 | Risk profile, AUM range, exclude suspect returns | Client Explorer only | page widgets (not shared) | all; full range; exclude = on |
-| Client to show in detail | Client Explorer only | `key="client_pick"` | largest client in the list |
+| Client to show in detail | Client Explorer only | `st.session_state["client_choice"]` (same pattern) | largest client in the list |
 
 **Where the filters are applied:**
 - `streamlit_app.py` filters the data **in one place** and gives every page the same filtered tables, through `st.session_state["_ctx"]`.

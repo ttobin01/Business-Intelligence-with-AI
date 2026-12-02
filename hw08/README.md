@@ -1,6 +1,6 @@
 # HW8: Wildcat Capital Insights, a multi-page Streamlit app
 
-**Live app:** *(the Streamlit Community Cloud URL goes here after deployment)*
+**Live app:** https://wildcat-capital-insights-biwithai.streamlit.app/
 
 **Tyler Tobin** | MIS3060 Business Intelligence with AI | Villanova University
 
@@ -27,7 +27,7 @@ hw08/
 │   ├── data.py             load_tables(), build_monthly() (4,500 rows), client_snapshots(): no Streamlit
 │   ├── metrics.py          KPI functions, money(), split_title(): no Streamlit
 │   └── ui.py               display helpers shared by the pages (colors, filter caption, empty state, split chart)
-├── tests/test_metrics.py   12 pytest tests against the Assignment 6 / 7 verified values
+├── tests/test_metrics.py   14 pytest tests against the Assignment 6 / 7 verified values
 ├── conftest.py             empty: lets pytest import wildcat/
 ├── data/wildcat/           the six Wildcat Capital Clean CSVs the app reads
 ├── design/                 Assignment 7 page screenshots and side_by_side.png (Power BI vs Streamlit)
@@ -59,8 +59,8 @@ pytest -q
 ```
 
 ```
-............                                                             [100%]
-12 passed in 0.73s
+..............                                                           [100%]
+14 passed in 0.92s
 ```
 
 | Test | What it checks |
@@ -77,15 +77,17 @@ pytest -q
 | `test_fee_yield_2024` | Fee Yield 43.15 bps and 2,325 ending clients (Assignment 6) |
 | `test_tier_and_region_splits_add_up_to_the_firm` | Net flows and Market Change by tier, and by region, add up to the firm |
 | `test_split_title_matches_the_power_bi_measure` | `split_title()` returns exactly the titles my Power BI `[Split Title]` measure returned (2024, 2022, 2020, Retail 2023 and 2024) |
+| `test_numbers_in_the_audited_summary` | Every number in the About-page summary not covered above: 96.3% / 3.7%, UHNW $1.58B (75.8%), Retail 51.6%, Northeast $735.3M, advisor fee rates 42.1–53.8 bps, the one advisor above the firm, alpha 1.45% |
+| `test_share_of_clients_beating_their_benchmark` | 62% (1,342 of 2,177) of clients beat their benchmark in 2024, with suspect returns excluded |
 
 **Do the tests fail when they should?** I broke `metrics.py` five ways, one at a time, and the tests caught every one:
 
 | Broken change | Result |
 |---|---|
-| AUM summed across months | 8 tests failed |
+| AUM summed across months | 9 tests failed |
 | First year returns 0 instead of NaN | 2 failed |
-| Suspect returns kept in the alpha | 1 failed |
-| Fee rate not annualized | 2 failed |
+| Suspect returns kept in the alpha | 2 failed |
+| Fee rate not annualized | 3 failed |
 | `money()` writes `$-1.2M` | 1 failed |
 
 ## App check: on-screen numbers vs Assignment 6 and Assignment 7
@@ -102,7 +104,36 @@ The same tests also check Net Flows ($77.5M) and Market Change ($2.01B; $2,007.1
 
 ## Code review findings (Claude Code)
 
-*(to be completed after the Claude Code review of the whole `hw08/` folder)*
+I asked Claude Code in VS Code to review the whole `hw08/` folder without editing anything. The prompt asked about balances vs flows, filtered data, caching, empty states, no Streamlit in `metrics.py`, relative paths and deployment readiness.
+
+**What passed:**
+- **Balances and rates:** balances use the last month only, rates are recomputed from sums, and suspect rows are excluded from both parts of the alpha.
+- **2020:** it shows n/a.
+- **Tests:** 14 of 14 pass.
+- **Filters:** every data page uses the filtered data.
+- **Code and paths:** `metrics.py` has no Streamlit code, and paths are relative.
+- **Deployment:** `requirements.txt` is complete, and the largest CSV is 16.9 MB.
+
+**Findings:**
+
+| # | Claude Code flagged | Decision | What I did |
+|---|---|---|---|
+| 1 | The latest work wasn't committed, so the deployed About page still said the summary was missing | **Fix** | Committed and pushed; the live About page was rechecked after the push. |
+| 2 | The advisor (and client) choice is lost when you switch pages: Streamlit drops a widget's key when its page isn't shown | **Fix** (a real bug: the code comment and `spec.md` promised the opposite) | The choice is now saved in a separate non-widget key (`advisor_choice`, `client_choice`) and used as the default. I checked it with `AppTest`: pick Christopher Hall, go to About and back, and he is still selected. |
+| 3 | The "net flows were X% of a tier's change" caption is wrong in down years (−2% for UHNW in 2022) and over 100% in 2023 (Retail, 119%) | **Fix** | The share is shown only for tiers that grew with 0 ≤ net flows ≤ change. When a tier's net flows exceed its whole change (Retail 2023), the caption says so, with the negative market change. In 2020 and 2022 there is no caption. |
+| 4 | The About page has no filter caption, and its text is fixed to 2024 | **Fix** | Added the filter caption, plus a note that the summary and limitations describe 2024 with all tiers and regions, whatever the filters |
+| 5 | The screenshots are out of date | **Fix** | Retook all four page screenshots and `design/side_by_side.png` |
+| 6 | The review sections were placeholders | **Fix** | This section and Prompt 4 in `claude/ai_use_log.md` |
+| 7 | Suspect alphas appear unflagged in the advisor's top-10 table (e.g. Retail 2023, +64%) | **Fix** | Added a "Suspect" column to that table |
+| 8 | "Exclude suspect returns" checks only the year-end row: 26 clients in 2024 have suspect months earlier, and the chart plots those months unmarked | **Fix** | It now excludes clients with a suspect return in **any** month of the year, and marks suspect months in orange on the client chart. The "62% beat their benchmark" figure is now 1,329 of 2,151 clients (61.8%, still 62%); the test, summary audit table and AI log are updated. |
+| 9 | 2023 net flows include 516 transactions dated after the client left (about $1.56M, 2% of 2023 net flows) | **Won't fix; documented** | My Power BI Net Flows measure (Assignment 6/7) includes them too, and the app must match it. Listed under Known limitations and on the About page. 2024 is unaffected. |
+| 10 | The alpha signal always shows an up arrow ("↑ In line"), even for "Lagging" | **Fix** | The signal is now part of the card label ("AUM-weighted alpha: In line") instead of a delta |
+| 11 | The CSVs are read twice on a cold start (`load_tables()` isn't cached) | **Fix** | Added a cached `get_tables()`. The monthly table and client snapshots both build from it. |
+| 12 | With no risk profile selected, the caption reads "Risk:  ·" | **Fix** | It now reads "Risk: none selected" |
+| 13 | `money()` rounds badly just below a unit boundary (999,999 → `$1000K`) | **Fix** | The unit is chosen after rounding, so 999,999 shows as `$1.0M`. A test was added. |
+| 14 | A client with exactly 0 alpha is described as "trailed" (Jason White, 2023) | **Fix** | It now says "matched the benchmark" |
+
+It also warned that Streamlit's Markdown can read paired `$` signs as a LaTeX formula. The audited summary has many dollar amounts, so the About page escapes `$` before rendering it, and so does the one caption with several dollar amounts. I checked both in the browser.
 
 ## Deployment (Streamlit Community Cloud)
 
@@ -116,6 +147,7 @@ The same tests also check Net Flows ($77.5M) and Market Change ($2.01B; $2,007.1
 - **Synthetic data.** Wildcat Capital is a teaching dataset.
 - **Market Change is not a pure market return.** It is the AUM change minus net new money, so it includes fees and other cash effects. In 2023 it also includes the balances of the 175 clients who left.
 - **Timing.** Balances are the 1 December snapshots, but net flows cover the calendar year. Over the balance window, 2024 net flows would be $76.5M instead of $77.5M.
-- **Suspect returns.** 3,875 client-months are flagged `is_return_suspect = 1`. They count in AUM but are left out of the AUM-weighted alpha. The Client Explorer hides them by default.
+- **Post-departure transactions.** 516 deposits and withdrawals dated after the client left (`is_post_departure_txn = 1`, all in 2023) are kept, as in the Power BI Net Flows measure. They add about $1.56M, 2% of 2023 net flows. 2024 has none.
+- **Suspect returns.** 3,875 client-months are flagged `is_return_suspect = 1`. They count in AUM but are left out of the AUM-weighted alpha. The Client Explorer hides clients with a suspect month by default and marks those months on the chart; the advisor top-10 table flags them.
 - **Drill-through.** Streamlit has no right-click drill-through like Power BI. The explorers' select boxes replace it.
 - **Startup.** On Community Cloud the app sleeps after inactivity, and the first load after waking reads the CSVs once, which takes a few seconds; after that it uses the cache.

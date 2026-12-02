@@ -107,6 +107,10 @@ def test_negative_market_change_2022_and_money_format(monthly):
     assert m.money(-1_200_000) == "-$1.2M"
     assert m.money(float("nan")) == "n/a"
     assert m.money(None) == "n/a"
+    # the unit is chosen after rounding: no "$1000K" or "$1000.0M" just below a boundary
+    assert m.money(999_999) == "$1.0M"
+    assert m.money(999_960_000) == "$1.00B"
+    assert m.money(999.6) == "$1K"
 
 
 def test_weighted_alpha_excludes_suspect_returns(y2024):
@@ -146,3 +150,39 @@ def test_split_title_matches_the_power_bi_measure(monthly):
     assert m.split_title(m.growth_split(retail, 2023), 2023) == \
         "Net inflows drove all of 2023 AUM growth despite market losses"
     assert m.split_title(m.growth_split(retail, 2024), 2024) == "Net inflows drove 52% of 2024 AUM growth"
+
+
+def test_numbers_in_the_audited_summary(monthly):
+    """Every number in claude/audited_summary.md that is not covered by a test above (2024, all tiers and regions)."""
+    firm = m.growth_split(monthly, 2024)
+    assert f"{firm['market_change'] / firm['aum_change']:.1%}" == "96.3%"
+    assert f"{firm['net_flows'] / firm['aum_change']:.1%}" == "3.7%"
+    uhnw = m.growth_split(monthly[monthly["client_tier"] == "UHNW"], 2024)
+    assert m.money(uhnw["aum_change"]) == "$1.58B"
+    assert f"{uhnw['aum_change'] / firm['aum_change']:.1%}" == "75.8%"
+    retail = m.growth_split(monthly[monthly["client_tier"] == "Retail"], 2024)
+    assert f"{retail['net_flows'] / retail['aum_change']:.1%}" == "51.6%"
+    regions = m.split_by(monthly, 2024, "region")
+    assert regions.iloc[0]["region"] == "Northeast"
+    assert m.money(regions.iloc[0]["aum_change"]) == "$735.3M"
+    # advisors: fee-rate range and the only advisor more than 5 bps above the firm rate
+    cur = monthly[monthly["year"] == 2024]
+    board = m.advisor_scorecard(cur, m.effective_fee_rate_bps(cur))
+    assert f"{board['fee_rate_bps'].min():.1f}" == "42.1" and f"{board['fee_rate_bps'].max():.1f}" == "53.8"
+    above = board[board["flag"] == "Above firm"]
+    assert above["advisor"].tolist() == ["Jeffrey Lawrence"] and above["region"].tolist() == ["Southeast"]
+    assert f"{m.weighted_alpha(cur):.2%}" == "1.45%"
+
+
+def test_share_of_clients_beating_their_benchmark():
+    """62% of clients beat their benchmark in 2024: year-end snapshots, clients with a suspect return in ANY month
+    of 2024 excluded (the Client Explorer default)."""
+    snaps = data.client_snapshots(data.load_tables())
+    y = snaps[snaps["year"] == 2024]
+    suspect_in_year = y.groupby("client_id")["is_return_suspect"].max()
+    year_end = y[y["month"] == y["month"].max()]
+    book = year_end[year_end["client_id"].map(suspect_in_year) == 0]
+    assert len(book) == 2_151
+    assert m.share_beating_benchmark(book) == pytest.approx(1_329 / 2_151)
+    assert f"{m.share_beating_benchmark(book):.0%}" == "62%"
+    assert math.isnan(m.share_beating_benchmark(book.iloc[0:0]))

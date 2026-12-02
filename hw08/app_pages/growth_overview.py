@@ -48,21 +48,32 @@ else:
     # --- The same split by client tier and by region, on one shared axis ----------------------
     left, right = st.columns(2)
     top_tier = tiers_df.iloc[0]
-    tier_title = (f"{top_tier['client_tier']} added the most AUM "
-                  f"({m.money(top_tier['aum_change'])}, {top_tier['aum_change'] / g['aum_change']:.0%} of the change)"
+    tier_title = (f"{top_tier['client_tier']} added the most: {m.money(top_tier['aum_change'])} "
+                  f"({top_tier['aum_change'] / g['aum_change']:.0%})"
                   if g["aum_change"] > 0 else f"AUM change by client tier, {year}")
     left.plotly_chart(ui.split_bar(tiers_df, "client_tier", tier_title, x_range=x_range), width="stretch")
     top_region = regions_df.iloc[0]
-    region_title = (f"{top_region['region']} added the most AUM ({m.money(top_region['aum_change'])})"
+    region_title = (f"{top_region['region']} added the most: {m.money(top_region['aum_change'])}"
                     if g["aum_change"] > 0 else f"AUM change by region, {year}")
     right.plotly_chart(ui.split_bar(regions_df, "region", region_title, x_range=x_range,
                                     height=320 + 20 * max(0, len(regions_df) - 3)), width="stretch")
 
     # the tier whose growth came most from new money (the Assignment 7 "only Retail" insight)
-    tiers_df["flow_share"] = tiers_df["net_flows"] / tiers_df["aum_change"]
-    lead = tiers_df.sort_values("flow_share", ascending=False).iloc[0]
-    st.caption(f"Net flows were {lead['flow_share']:.0%} of {lead['client_tier']}'s AUM change, "
-               f"the highest share of any tier selected. Hover over a bar for its net flows.")
+    # Share of each tier's growth that came from new money. Only meaningful when the tier grew and both
+    # parts pushed the same way (0 <= net flows <= change); in a down year or an offsetting year it is skipped.
+    ok = tiers_df[(tiers_df["aum_change"] > 0) & (tiers_df["net_flows"] >= 0)
+                  & (tiers_df["net_flows"] <= tiers_df["aum_change"])].copy()
+    over = tiers_df[(tiers_df["aum_change"] > 0) & (tiers_df["net_flows"] > tiers_df["aum_change"])]
+    if len(over):       # net flows larger than the whole change: market change was negative for this tier
+        o = over.iloc[0]
+        st.caption(f"{o['client_tier']}'s net flows ({m.money(o['net_flows'])}) were larger than its whole AUM change "
+                   f"({m.money(o['aum_change'])}): market change was {m.money(o['market_change'])}."
+                   .replace("$", "\\$"))      # escape $ so Markdown doesn't read "$...$" as a formula
+    elif len(ok):
+        ok["flow_share"] = ok["net_flows"] / ok["aum_change"]
+        lead = ok.sort_values("flow_share", ascending=False).iloc[0]
+        st.caption(f"Net flows were {lead['flow_share']:.0%} of {lead['client_tier']}'s AUM growth, the highest "
+                   f"share of any tier that grew. Hover over a bar for its net flows.")
 
 # --- AUM trend: summed across tiers and advisors WITHIN each month, axis from zero -----------------
 trend = m.aum_trend(seg)
