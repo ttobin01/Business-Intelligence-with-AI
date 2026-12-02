@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.pytest_cache/
+# course materials kept next to the assignment, not part of the submission
+HW08_Streamlit_Multipage_App.md
+ICE13_*.docx
+ice13_cont-main.zip
